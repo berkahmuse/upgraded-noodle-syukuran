@@ -22,37 +22,64 @@ import os
 import sys
 from pathlib import Path
 
-LINES = [
-    "COCONUT CURRY NOODLES \u2014 ONE PACK",
-    "1 pack instant noodles + 500ml water.",
-    "BOOST: 1 tbsp red curry paste, 80ml coconut milk, 1 tsp fish sauce, "
-    "1 tsp sugar, 1/2 lime, juiced.",
-    "PROTEIN: 80g prawns, 1 tsp soy sauce.",
-    "VEG: 50g green beans, 40g shredded carrot.",
-    "EGG: 1 egg, jammy, 6.5 min.",
-    "TOP: crispy coconut-tempeh crumble (step 2), 1 spring onion.",
-    "COOK: 1) Boil water on high; egg 6.5 min, ice bath, halve. "
-    "2) Fry 40g crumbled tempeh + 1 tbsp desiccated coconut, 1 tsp oil, "
-    "medium, 3 min till golden; set aside. "
-    "3) Same pot: noodles, sachet, prawns, beans, carrot, high, 2.5 min. "
-    "4) Off heat, stir in paste, coconut milk, fish sauce, sugar, lime. "
-    "5) Bowl; top egg, crumble, spring onion.",
-    "VARIATIONS: (1) Chicken: 80g chicken thigh, 3 min, for prawns. "
-    "(2) Veggie: 100g mushrooms + extra tempeh for prawns.",
-    "TIPS: 1) Cook noodles 30 sec under packet time; they finish in broth. "
-    "2) Add coconut milk off heat so it stays silky, never splits. "
-    "3) Scatter crumble at the table so it stays crunchy, never soggy.",
-]
+# Each part of the recipe, in the order it appears in the entry.
+# The wording is the entry: changing any of these changes the bowl.
+PARTS = {
+    "title": "COCONUT CURRY NOODLES \u2014 ONE PACK",
+    "base": "1 pack instant noodles + 500ml water.",
+    "boost": (
+        "BOOST: 1 tbsp red curry paste, 80ml coconut milk, 1 tsp fish sauce, "
+        "1 tsp sugar, 1/2 lime, juiced."
+    ),
+    "protein": "PROTEIN: 80g prawns, 1 tsp soy sauce.",
+    "veg": "VEG: 50g green beans, 40g shredded carrot.",
+    "egg": "EGG: 1 egg, jammy, 6.5 min.",
+    "top": "TOP: crispy coconut-tempeh crumble (step 2), 1 spring onion.",
+    "cook": (
+        "COOK: 1) Boil water on high; egg 6.5 min, ice bath, halve. "
+        "2) Fry 40g crumbled tempeh + 1 tbsp desiccated coconut, 1 tsp oil, "
+        "medium, 3 min till golden; set aside. "
+        "3) Same pot: noodles, sachet, prawns, beans, carrot, high, 2.5 min. "
+        "4) Off heat, stir in paste, coconut milk, fish sauce, sugar, lime. "
+        "5) Bowl; top egg, crumble, spring onion."
+    ),
+    "variations": (
+        "VARIATIONS: (1) Chicken: 80g chicken thigh, 3 min, for prawns. "
+        "(2) Veggie: 100g mushrooms + extra tempeh for prawns."
+    ),
+    "tips": (
+        "TIPS: 1) Cook noodles 30 sec under packet time; they finish in broth. "
+        "2) Add coconut milk off heat so it stays silky, never splits. "
+        "3) Scatter crumble at the table so it stays crunchy, never soggy."
+    ),
+}
 
-ENTRY = "\n".join(LINES)
+ORDER = ["title", "base", "boost", "protein", "veg", "egg", "top", "cook", "variations", "tips"]
+
+
+def build_entry() -> str:
+    return "\n".join(PARTS[key] for key in ORDER)
+
+
+ENTRY = build_entry()
+
+
+def resolve_output() -> Path:
+    if len(sys.argv) > 1:
+        return Path(sys.argv[1])
+    return Path(os.environ.get("OUTPUT_PATH", "/output/entry.txt"))
 
 
 def main() -> None:
-    out_path = Path(
-        sys.argv[1] if len(sys.argv) > 1 else os.environ.get("OUTPUT_PATH", "/output/entry.txt")
-    )
+    # Gate (RULES.txt): the entry must be UTF-8 text of 1-1000 characters.
+    if not 1 <= len(ENTRY) <= 1000 or not ENTRY.strip():
+        raise ValueError(f"entry must be 1-1000 characters, got {len(ENTRY)}")
+    out_path = resolve_output()
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(ENTRY, encoding="utf-8")
+    # Read-back self-check: the written file must match the entry exactly.
+    if out_path.read_text(encoding="utf-8") != ENTRY:
+        raise ValueError("entry.txt read-back mismatch")
     print(f"wrote {out_path} ({len(ENTRY)} characters)")
 
 
